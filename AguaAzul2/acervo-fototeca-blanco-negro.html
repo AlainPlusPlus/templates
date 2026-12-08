@@ -1,0 +1,107 @@
+<!DOCTYPE HTML>
+<html>
+	<head>
+		<title>Fotos blanco y negro - Agua Azul</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<link rel="stylesheet" href="assets/css/main.css" />
+	</head>
+	<body class="right-sidebar is-preload">
+		<div id="page-wrapper">
+			<div id="header-wrapper">
+				<div id="header" class="container">
+					<h1 id="logo"><a href="index.html"><img src="logo.png" alt="Agua Azul" /></a></h1>
+					<nav id="nav">
+						<ul>
+							<li><a href="#">Proyectos</a><ul><li><a href="#">Uno</a></li><li><a href="#">Dos</a></li></ul></li>
+							<li><a href="#">Acervo Agua Azul</a>
+								<ul>
+									<li><a href="#">Fototeca</a><ul><li><a href="acervo-fototeca-blanco-negro.html" aria-current="page">Blanco y negro</a></li><li><a href="#">Postales</a></li><li><a href="acervo-fototeca-color.html">Color</a></li><li><a href="#">Comunidad</a></li></ul></li>
+									<li><a href="#">Videoteca</a><ul><li><a href="videoteca-peliculas.html">Películas</a></li><li><a href="#">Comunidad</a></li></ul></li>
+									<li><a href="acervo-hemeroteca.html">Hemeroteca</a></li><li><a href="#">Biblioteca</a></li>
+									<li><a href="#">Mapoteca</a><ul><li><a href="#">Siglo XVI</a></li><li><a href="#">Siglo XVII</a></li><li><a href="#">Siglo XVIII</a></li><li><a href="#">Siglo XIX</a></li><li><a href="#">Siglo XX</a></li><li><a href="#">Siglo XXI</a></li></ul></li>
+								</ul>
+							</li>
+							<li class="break"><a href="eventos.html">Eventos</a></li>
+							<li><a href="#">Comunidad</a><ul><li><a href="comunidad-participa.html">Participa</a></li><li><a href="comunidad-colaborar.html">¿Quieres colaborar?</a></li><li><a href="comunidad-donacion.html">Donativos</a></li></ul></li>
+						</ul>
+					</nav>
+				</div>
+				<section id="hero" class="container">
+					<header><h2><br /><br />Fototeca: Blanco y negro</h2></header>
+					<p>Fotografías históricas digitalizadas en Internet Archive.</p>
+				</section>
+			</div>
+
+			<div class="wrapper">
+				<div class="container">
+					<header><h2>Galería fotográfica</h2><p><a href="https://archive.org/details/high-res-mx-15446282237438" target="_blank" rel="noopener noreferrer">Ver el registro original en Internet Archive</a></p></header>
+					<form role="search" onsubmit="return false;"><label for="photo-query">Buscar fotografías</label><input type="search" id="photo-query" placeholder="Buscar por nombre de archivo" autocomplete="off" /></form>
+					<p id="photo-status" role="status" aria-live="polite">Cargando fotografías…</p>
+					<p id="photo-no-results" role="status" aria-live="polite" hidden>No hay fotografías que coincidan con la búsqueda.</p>
+					<div class="row features" id="photo-gallery"></div>
+				</div>
+			</div>
+
+			<div id="footer-wrapper">
+				<div id="footer" class="container"><header class="major"><h2>Patrocinios</h2><p>(Lista de patrocinadores)</p><p>Uno</p><p>Dos</p></header></div>
+				<div id="copyright" class="container"><ul class="menu"><li>&copy; Agua Azul</li></ul></div>
+			</div>
+		</div>
+
+		<script>
+			(function () {
+				var identifier = 'high-res-mx-15446282237438';
+				var gallery = document.getElementById('photo-gallery');
+				var status = document.getElementById('photo-status');
+				var query = document.getElementById('photo-query');
+				var noResults = document.getElementById('photo-no-results');
+				var photos = [];
+
+				function filterPhotos() {
+					var term = query.value.toLocaleLowerCase().trim();
+					var visible = 0;
+					photos.forEach(function (photo) {
+						var match = photo.card.querySelector('h3').textContent.toLocaleLowerCase().includes(term);
+						photo.card.hidden = !match;
+						if (match) visible++;
+					});
+					noResults.hidden = term === '' || visible !== 0;
+					status.textContent = term === '' ? photos.length + (photos.length === 1 ? ' fotografía' : ' fotografías') : visible + (visible === 1 ? ' fotografía encontrada' : ' fotografías encontradas');
+				}
+
+				query.addEventListener('input', filterPhotos);
+				fetch('https://archive.org/metadata/' + identifier)
+					.then(function (response) { if (!response.ok) throw new Error('Metadata unavailable'); return response.json(); })
+					.then(function (metadata) {
+						var files = (metadata.files || []).filter(function (file) {
+							return typeof file.name === 'string' && /\.(jpe?g|png|gif|tiff?)$/i.test(file.name) && !/(^|\/)(thumb|thumbnail)/i.test(file.name);
+						}).sort(function (a, b) { return a.name.localeCompare(b.name); });
+						if (!files.length) { status.textContent = 'No se encontraron fotografías en este registro.'; return; }
+						files.forEach(function (file, index) {
+							var card = document.createElement('section');
+							card.className = 'col-4 col-12-narrower feature';
+							var wrapper = document.createElement('div');
+							wrapper.className = 'image-wrapper' + (index % 3 === 0 ? ' first' : '');
+							var downloadUrl = 'https://archive.org/download/' + identifier + '/' + file.name.split('/').map(encodeURIComponent).join('/');
+							var link = document.createElement('a');
+							link.href = downloadUrl; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'image featured';
+							var image = document.createElement('img');
+							image.src = downloadUrl; image.alt = file.name; image.loading = 'lazy';
+							link.appendChild(image); wrapper.appendChild(link);
+							var heading = document.createElement('header'); var title = document.createElement('h3'); title.textContent = file.name; heading.appendChild(title);
+							var caption = document.createElement('p'); caption.textContent = 'Ver o descargar en Internet Archive';
+							card.appendChild(wrapper); card.appendChild(heading); card.appendChild(caption); gallery.appendChild(card);
+							photos.push({ card: card });
+						});
+						filterPhotos();
+					})
+					.catch(function () {
+						status.textContent = 'No se pudo cargar la galería.';
+						var source = document.createElement('a'); source.href = 'https://archive.org/details/' + identifier; source.textContent = 'Abrir el registro de Internet Archive'; source.target = '_blank'; source.rel = 'noopener noreferrer'; status.appendChild(document.createTextNode(' ')); status.appendChild(source);
+					});
+			})();
+		</script>
+		<script src="assets/js/jquery.min.js"></script><script src="assets/js/jquery.dropotron.min.js"></script><script src="assets/js/browser.min.js"></script><script src="assets/js/breakpoints.min.js"></script><script src="assets/js/util.js"></script><script src="assets/js/main.js"></script>
+	</body>
+</html>
